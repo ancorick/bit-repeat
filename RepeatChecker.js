@@ -8,17 +8,20 @@ function isFree(mask, bit) {
 }
 
 function hasRepeat(str, showSteps = false) {
-  let mask = 0;
+  const masks = new Map();
+  let step = 0;
 
-  for (let i = 0; i < str.length; i++) {
-    const k = str.charCodeAt(i) - 97;
-    if (k < 0 || k > 25) continue;
-
+  for (const ch of str) {
+    step++;
+    const code = ch.codePointAt(0);
+    const word = code >>> 5;
+    const k = code & 31;
     const bit = 1 << k;
+    const mask = masks.get(word) ?? 0;
     const free = isFree(mask, bit);
 
     if (showSteps) {
-      console.log(`Шаг ${i + 1}: '${str[i]}' (k=${k})`);
+      console.log(`Шаг ${step}: '${ch}' (код ${code}, слово ${word}, бит ${k})`);
       console.log(`  bit   = ${bin32(bit)}`);
       console.log(`  ~mask = ${bin32(~mask)}`);
       console.log(`  &bit  = ${bin32(~mask & bit)}  ${free ? "→ свободно ✔" : "→ занято ✖"}`);
@@ -26,14 +29,21 @@ function hasRepeat(str, showSteps = false) {
 
     if (!free) return true;
 
-    mask ^= bit;
+    masks.set(word, mask ^ bit);
 
-    if (showSteps) console.log(`  mask  = ${bin32(mask)}\n`);
+    if (showSteps) console.log(`  mask  = ${bin32(masks.get(word))}\n`);
   }
 
   return false;
 }
 
-console.log("Результат:", hasRepeat("andoa", true));
-console.log("abc  ->", hasRepeat("abc"));
-console.log("anoda->", hasRepeat("anoda"));
+const input = process.argv[2];
+
+if (input === undefined) {
+  console.log('Использование: node xxx.js "строка"');
+  process.exit(1);
+}
+
+console.log(`Строка: "${input}"\n`);
+const result = hasRepeat(input, true);
+console.log(result ? "Есть повторы" : "Повторов нет");
